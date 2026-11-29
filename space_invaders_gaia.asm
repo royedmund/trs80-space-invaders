@@ -756,8 +756,12 @@ DemoWave:
 
 ; Return an ordinary keyboard bitmask in A. Select a living column
 ; every 16 frames, aim at its center, fire with occasional hesitation.
-; Near incoming torpedoes override target tracking.
+; Flying saucers override all other priorities; otherwise near
+; incoming torpedoes override invader target tracking.
 DemoInput:
+        LD      A, (UFO_ACT)
+        OR      A
+        JP      NZ, DemoSaucer          ; top priority, even over dodging
         LD      A, (TORP_ACT)
         OR      A
         JR      Z, _demo_target
@@ -859,6 +863,59 @@ _demo_fire:
         RET
 _demo_no_fire:
         LD      A, B
+        RET
+
+; Priority UFO interception. UpdateBullet runs before UpdateUFO.
+; A new bullet reaches row 0 on its 14th update (including firing
+; frame), so exactly 13 UFO updates precede impact. UFO_PH=0 moves
+; on the first of those updates: lead 7 columns, otherwise lead 6.
+; Aim player left edge at future UFO left edge (bullet at center).
+; Never waste a shot while still out of line; the usual collision
+; rules still apply to intervening shields and surviving invaders.
+DemoSaucer:
+        LD      B, 7
+        LD      A, (UFO_PH)
+        OR      A
+        JR      Z, _ds_phase
+        DEC     B
+_ds_phase:
+        LD      A, (UFO_DIR)
+        OR      A
+        LD      A, (UFO_X)
+        JR      NZ, _ds_fly_left
+        ADD     A, B
+        CP      UFO_XMAX + 1
+        JR      NC, _ds_no_shot         ; saucer exits before impact
+        JR      _ds_aim
+_ds_fly_left:
+        SUB     B
+        JR      C, _ds_no_shot
+        CP      UFO_XMIN
+        JR      C, _ds_no_shot
+_ds_aim:
+        LD      C, A
+        LD      A, (PLAYER_X)
+        CP      C
+        JR      Z, _ds_fire
+        JR      C, _ds_right
+        DEC     A
+        CP      C
+        LD      A, 20H                 ; left only until aligned
+        RET     NZ
+        LD      A, 0A0H                ; left + fire after movement
+        RET
+_ds_right:
+        INC     A
+        CP      C
+        LD      A, 40H
+        RET     NZ
+        LD      A, 0C0H                ; right + fire after movement
+        RET
+_ds_fire:
+        LD      A, 80H
+        RET
+_ds_no_shot:
+        XOR     A
         RET
 
 ; ============================================================
