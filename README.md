@@ -71,7 +71,7 @@ See [SC55.md](SC55.md) for channel assignments, sound design and testing instruc
 
 A dedicated GM2 edition uses the GAIA's PCM sound engine (native synth channel 1 reserved), an original industrial-metal riff with distortion guitar, synth bass, saw lead, pads, choir, and Power kit percussion. Music accelerates as the formation shrinks, with layered lasers, enemy fire, UFO signals, explosions and a game-over sting. A bounded Z80 MIDI queue services the existing 9600-baud RS-232 RAW bridge without blocking on each gameplay note. No parallel port or firmware changes required.
 
-See [GAIA.md](GAIA.md) for channel assignments, hardware setup, build instructions and test status. [INVGAIA.CMD](INVGAIA.CMD) (5,852 bytes) has been assembled and its CMD records checked; emulator and physical hardware tests are pending.
+See [GAIA.md](GAIA.md) for channel assignments, hardware setup, build instructions and test status. [INVGAIA.CMD](INVGAIA.CMD) (5,960 bytes) has been assembled and its CMD records checked; emulator and physical hardware tests are pending.
 
 ## AI demo mode — UFO Hunter (GAIA edition)
 
@@ -79,7 +79,7 @@ See [GAIA.md](GAIA.md) for channel assignments, hardware setup, build instructio
 
 *Illustration of predictive interception, not an emulator screenshot.*
 
-The autonomous attract mode lets the Model III play against its own alien formation with the full GAIA soundtrack and effects. Press **D** on the title screen or wait 300 idle title frames. The computer plays for up to 2,400 gameplay frames or until game over, then returns to the title. SPACE or BREAK interrupts the demo; demo scores never overwrite the human high score.
+The autonomous attract mode lets the Model III play against its own alien formation with the full GAIA soundtrack and effects. Press **D** on the title screen or wait 300 idle title frames. The computer plays for up to 2,400 gameplay frames or until game over, then returns to the title. SPACE or BREAK interrupts the demo; demo scores never overwrite the human high score. The five-column sidebar displays **DEMO MODE** on two separate lines.
 
 ### Decision priorities
 
@@ -154,7 +154,7 @@ See [INVEMT-BUILD.md](INVEMT-BUILD.md) for the existing experimental march binar
 
 This project is a fork of [TechPrototyper/trs80-space-invaders](https://github.com/TechPrototyper/trs80-space-invaders). Full credit and sincere thanks go to **Tim Walter (TechPrototyper)** for the original game. The upstream title-screen credits acknowledge Tim Walter and Claude (2024–2026), and inspiration from Space Invaders and Big Five Games.
 
-The original Z80 game engine, formation movement, graphics, sprite generation, collision handling, shields, scoring, wave progression, cassette audio and byte-exact video RAM verification are inherited achievements. The original in-game credits and Git history are preserved.
+The original Z80 game engine, formation movement, graphics, sprite generation, collision handling, shields, scoring, wave progression, cassette audio and byte-exact video RAM verification are inherited achievements. The original in-game credits and Git history are preserved. In the GAIA edition every title screen also displays permanent credits: `ORIGINAL GAME: TIM WALTER (TECHPROTOTYPER)` and `WITH CLAUDE - 2024-2026`, independent of the original scrolling credits.
 
 This Model III fork is maintained by [Roy Edmund Antaw (royedmund)](https://github.com/royedmund). Its contributions include the EMT-10 march and original title soundtrack, SC-55 and GAIA all-MIDI audio, the GAIA UFO Hunter AI attract mode, RS-232/Nano integration and Model III-specific support.
 
