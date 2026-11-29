@@ -23,6 +23,7 @@
 
 ; --- Hardware ---
 SCREEN          EQU     3C00H
+KBD_D           EQU     3801H   ; D = bit 4
 KBD_CTL         EQU     3840H   ; bit5=LEFT bit6=RIGHT bit7=SPACE (1=pressed)
 ; All audio via Model III RS-232. No cassette port audio.
 ; UART setup matches MIDISD/SC55PLAY fast v0.3 bridge.
@@ -66,6 +67,10 @@ START:
 ; Waits press AND release so the game doesn't start firing.
 ; ============================================================
 Splash:
+        XOR     A
+        LD      (DEMO_MODE), A
+        LD      HL, 300
+        LD      (DEMO_IDLE), HL
         CALL    MidiStop                ; silence previous scene
         CALL    Cls
         LD      HL, TXT_TITLE
@@ -128,8 +133,8 @@ _sp_hs:
         LD      BC, 11
         LDIR
         LD      HL, TXT_START
-        LD      DE, SCREEN + 15 * 64 + 22
-        LD      BC, 20
+        LD      DE, SCREEN + 15 * 64 + 21
+        LD      BC, 21
         LDIR
         ; The credits ticker is deliberately NOT reset here: MARQ_S and
         ; MARQ_DONE start at zero from the load image, so the ticker runs
@@ -156,6 +161,15 @@ _sp_prs:
         JR      NZ, _sp_rel2            ; SPACE -> start the game
         BIT     2, A
         JP      NZ, ExitToDos           ; BREAK -> back to the DOS prompt
+        LD      A, (KBD_D)
+        BIT     4, A
+        JP      NZ, DemoStart
+        LD      HL, (DEMO_IDLE)
+        DEC     HL
+        LD      (DEMO_IDLE), HL
+        LD      A, H
+        OR      L
+        JP      Z, DemoStart
         CALL    MarqueeStep
         CALL    MidiService
         CALL    GM_Clock
@@ -195,7 +209,26 @@ RESTART:
 MainLoop:
         CALL    MidiService             ; release without a delay loop
         CALL    GM_Clock
+        LD      A, (DEMO_MODE)
+        OR      A
+        JR      Z, _ml_human
+        LD      A, (KBD_CTL)
+        BIT     2, A
+        JP      NZ, Splash
+        BIT     7, A
+        JP      NZ, Splash
+        LD      HL, (DEMO_TIME)
+        DEC     HL
+        LD      (DEMO_TIME), HL
+        LD      A, H
+        OR      L
+        JP      Z, Splash
+        CALL    DemoInput
+        CALL    ApplyKeys
+        JR      _ml_update
+_ml_human:
         CALL    ReadKeys
+_ml_update:
         CALL    UpdateBullet
         CALL    UpdateFormation
         CALL    UpdateTorpedo
@@ -313,6 +346,9 @@ _iw_dcap:
         LD      (ALIVE_CNT), A
         LD      A, PLAYER_X0
         LD      (PLAYER_X), A
+        LD      A, (DEMO_MODE)
+        OR      A
+        CALL    NZ, DemoWave
 
         ; all invaders alive
         LD      HL, ALIVE_ARR
@@ -349,6 +385,14 @@ DrawHUD:
         LD      DE, SCREEN + 3 * 64
         LD      BC, 2
         LDIR
+        LD      A, (DEMO_MODE)
+        OR      A
+        JR      Z, _hud_score
+        LD      HL, TXT_DEMO
+        LD      DE, SCREEN + 3 * 64
+        LD      BC, 4
+        LDIR
+_hud_score:
         CALL    DrawScore
         CALL    DrawLives
         RET
@@ -366,7 +410,9 @@ TXT_TITLE:
 TXT_HISC:
         DB      'HIGH SCORE '
 TXT_START:
-        DB      'PRESS SPACE TO START'
+        DB      'SPACE: PLAY   D: DEMO'
+TXT_DEMO:
+        DB      'DEMO'
 TXT_MISSION:
         DB      'DEFEND EARTH - STOP THE INVASION'
 TXT_MYST:
@@ -637,10 +683,186 @@ ErasePlayer:
         RET
 
 ; ============================================================
+; Attract mode: distinct session seeds, pseudo-random starting positions,
+; live-column targeting, torpedo avoidance and varied firing.
+; Demo never writes the persistent high score.
+; ============================================================
+DemoStart:
+        LD      A, 1
+        LD      (DEMO_MODE), A
+        LD      (MARQ_DONE), A
+        LD      HL, (DEMO_SEED)
+        INC     HL
+        LD      A, H
+        OR      L
+        JR      NZ, _demo_seed_ok
+        INC     HL
+_demo_seed_ok:
+        LD      (DEMO_SEED), HL
+        ; A nonzero 16-bit LFSR starts from the next session seed.
+        LD      (DEMO_RNG), HL
+        LD      HL, 2400               ; maximum gameplay frames
+        LD      (DEMO_TIME), HL
+        JP      RESTART
+
+; 16-bit maximal-period Galois LFSR (right shift, polynomial B400h).
+; Returns low byte in A, preserves BC, DE, HL.
+DemoRandom:
+        PUSH    HL
+        LD      HL, (DEMO_RNG)
+        SRL     H
+        RR      L
+        JR      NC, _demo_rng_store
+        LD      A, H
+        XOR     0B4H
+        LD      H, A
+_demo_rng_store:
+        LD      (DEMO_RNG), HL
+        LD      A, L
+        POP     HL
+        RET
+
+; Keep human random behavior unchanged.
+GameRandom:
+        LD      A, (DEMO_MODE)
+        OR      A
+        JP      NZ, DemoRandom
+        LD      A, R
+        RET
+
+DemoWave:
+        CALL    DemoRandom
+        AND     31
+        ADD     A, 14
+        LD      (PLAYER_X), A
+        CALL    DemoRandom
+        AND     7
+        ADD     A, 9
+        LD      (FORM_COL), A
+        CALL    DemoRandom
+        AND     1
+        LD      (FORM_DIR), A
+        CALL    DemoRandom
+        AND     31
+        ADD     A, 25
+        LD      (TORP_CNT), A
+        XOR     A
+        LD      (DEMO_TARGET_T), A
+        RET
+
+; Return an ordinary keyboard bitmask in A. Select a living column
+; every 16 frames, aim at its center, fire with occasional hesitation.
+; Near incoming torpedoes override target tracking.
+DemoInput:
+        LD      A, (TORP_ACT)
+        OR      A
+        JR      Z, _demo_target
+        LD      A, (TORP_Y)
+        CP      9
+        JR      C, _demo_target
+        LD      A, (PLAYER_X)
+        LD      C, A
+        LD      A, (TORP_X)
+        ADD     A, 2
+        SUB     C
+        CP      7
+        JR      NC, _demo_target
+        LD      A, (PLAYER_X)
+        CP      SIDEBAR_W + 1
+        JR      C, _demo_right
+        CP      PLAYER_XMAX
+        JR      NC, _demo_left
+        LD      A, (TORP_X)
+        SUB     C
+        CP      2
+        JR      C, _demo_right
+        JR      _demo_left
+_demo_target:
+        LD      A, (DEMO_TARGET_T)
+        OR      A
+        JR      Z, _demo_pick
+        DEC     A
+        LD      (DEMO_TARGET_T), A
+        JR      _demo_aim
+_demo_pick:
+        LD      A, 16
+        LD      (DEMO_TARGET_T), A
+        CALL    DemoRandom
+        AND     15
+        CP      11
+        JR      C, _demo_col_ok
+        SUB     11
+_demo_col_ok:
+        LD      C, A
+        LD      B, 11
+_demo_col_scan:
+        PUSH    BC
+        LD      E, C
+        LD      D, 0
+        LD      HL, ALIVE_ARR
+        ADD     HL, DE
+        LD      DE, 11
+        LD      B, 5
+_demo_row_scan:
+        LD      A, (HL)
+        OR      A
+        JR      NZ, _demo_found
+        ADD     HL, DE
+        DJNZ    _demo_row_scan
+        POP     BC
+        INC     C
+        LD      A, C
+        CP      11
+        JR      C, _demo_col_next
+        LD      C, 0
+_demo_col_next:
+        DJNZ    _demo_col_scan
+        XOR     A
+        RET
+_demo_found:
+        POP     BC
+        LD      A, C
+        LD      (DEMO_COL), A
+_demo_aim:
+        LD      A, (DEMO_COL)
+        ADD     A, A
+        ADD     A, A
+        LD      C, A
+        LD      A, (FORM_COL)
+        ADD     A, C
+        BIT     7, A
+        JR      NZ, _demo_left
+        CP      PLAYER_XMAX + 1
+        JR      NC, _demo_right
+        LD      C, A
+        LD      A, (PLAYER_X)
+        CP      C
+        JR      C, _demo_right
+        JR      NZ, _demo_left
+        LD      B, 0
+        JR      _demo_fire
+_demo_left:
+        LD      B, 20H
+        JR      _demo_fire
+_demo_right:
+        LD      B, 40H
+_demo_fire:
+        CALL    DemoRandom
+        AND     7
+        JR      Z, _demo_no_fire
+        LD      A, B
+        OR      80H
+        RET
+_demo_no_fire:
+        LD      A, B
+        RET
+
+; ============================================================
 ; ReadKeys - TRS-80 keyboard matrix, active high
 ; ============================================================
 ReadKeys:
         LD      A, (KBD_CTL)
+ApplyKeys:
         LD      B, A
         BIT     5, B                    ; LEFT
         JR      Z, _rk_right
@@ -1201,7 +1423,7 @@ MaybeFireTorpedo:
         RET     NZ
         ; reload pause 25..56 frames, scaled by wave: rate +20% per
         ; wave => reload * (32 / 1.2^(wave-1)) / 32, table-capped
-        LD      A, R
+        CALL    GameRandom
         AND     31
         ADD     A, 25
         LD      E, A
@@ -1244,7 +1466,7 @@ _mft_rok:
         POP     HL
         LD      (HL), A
         ; pick a column 0..10
-        LD      A, R
+        CALL    GameRandom
         AND     15
         CP      INV_COLS
         JR      C, _mft_col
@@ -1622,7 +1844,7 @@ UpdateUFO:
         DEC     (HL)
         RET     NZ
         ; spawn: random direction, enter at that side
-        LD      A, R
+        CALL    GameRandom
         AND     1
         LD      (UFO_DIR), A            ; 0 = fly right, 1 = fly left
         OR      A
@@ -1679,7 +1901,7 @@ _uu_gone:
         XOR     A
         LD      (UFO_ACT), A
 UFOReload:
-        LD      A, R                    ; next spawn in 128..255 frames
+        CALL    GameRandom                    ; next spawn in 128..255 frames
         AND     7FH
         ADD     A, 128
         LD      (UFO_CNT), A
@@ -1708,7 +1930,7 @@ KillUFO:
         XOR     A
         LD      (UFO_ACT), A
         CALL    UFOReload
-        LD      A, R
+        CALL    GameRandom
         AND     3
         INC     A
         LD      B, A                    ; 1..4 chunks
@@ -1724,6 +1946,9 @@ _ku_score:
 ; GameOver - message, wait for SPACE, restart
 ; ============================================================
 GameOver:
+        LD      A, (DEMO_MODE)
+        OR      A
+        JP      NZ, Splash              ; demo never writes a high score
         CALL    MidiRelease
         CALL    GM_Finale
         ; new high score? (digit arrays, most significant first)
@@ -2640,6 +2865,13 @@ YSUB_OFF:
 ; ============================================================
 ; Variables
 ; ============================================================
+DEMO_MODE:      DB      0
+DEMO_SEED:      DW      0ACE1H
+DEMO_RNG:       DW      0ACE1H
+DEMO_IDLE:      DW      0
+DEMO_TIME:      DW      0
+DEMO_TARGET_T:  DB      0
+DEMO_COL:       DB      0
 PLAYER_X:       DB      0
 BUL_ACT:        DB      0
 BUL_X:          DB      0
