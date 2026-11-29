@@ -50,7 +50,8 @@ Do not use `-turbo` for normal play: the game and live music are paced by frame 
 - Mystery ship, increasing wave difficulty and accelerating formation movement.
 - Arcade-style title screen, high score and original scrolling credits.
 - Optional emulator high-score persistence across sessions using [tools/play.py](tools/play.py).
-- Separate EMT-10 and SC-55 sound engines using the Model III RS-232 interface.
+- Separate EMT-10, SC-55 and GAIA GM2 sound engines using the Model III RS-232 interface.
+- GAIA edition: seeded autonomous AI attract mode with predictive flying-saucer interception.
 
 ## Yamaha EMT-10 music
 
@@ -68,11 +69,35 @@ See [SC55.md](SC55.md) for channel assignments, sound design and testing instruc
 
 ## Roland GAIA SH-01 — HARDCORE GM2
 
-Press D for autonomous AI demo play, or wait 300 title frames for automatic attract mode. Each demo uses a distinct session PRNG seed, varied opening positions, independent alien randomness and AI player targeting/dodging. Flying saucers have absolute priority: the AI predicts the intercept 6–7 columns ahead, rather than shooting at the current UFO location. SPACE or BREAK returns to the title; demo scores never change the high score. The seed sequence restarts on cold reload.
-
 A dedicated GM2 edition uses the GAIA's PCM sound engine (native synth channel 1 reserved), an original industrial-metal riff with distortion guitar, synth bass, saw lead, pads, choir, and Power kit percussion. Music accelerates as the formation shrinks, with layered lasers, enemy fire, UFO signals, explosions and a game-over sting. A bounded Z80 MIDI queue services the existing 9600-baud RS-232 RAW bridge without blocking on each gameplay note. No parallel port or firmware changes required.
 
 See [GAIA.md](GAIA.md) for channel assignments, hardware setup, build instructions and test status. [INVGAIA.CMD](INVGAIA.CMD) (5,852 bytes) has been assembled and its CMD records checked; emulator and physical hardware tests are pending.
+
+## AI demo mode — UFO Hunter (GAIA edition)
+
+![Retro-style diagram showing the UFO Hunter AI leading the saucer by six or seven columns and its targeting priorities](assets/ai-ufo-hunter.svg)
+
+*Illustration of predictive interception, not an emulator screenshot.*
+
+The autonomous attract mode lets the Model III play against its own alien formation with the full GAIA soundtrack and effects. Press **D** on the title screen or wait 300 idle title frames. The computer plays for up to 2,400 gameplay frames or until game over, then returns to the title. SPACE or BREAK interrupts the demo; demo scores never overwrite the human high score.
+
+### Decision priorities
+
+| Priority | AI behaviour |
+| --- | --- |
+| 1 — Flying saucer | Absolute priority. Predict its future position, align the ship and fire; hold fire if the saucer will depart before impact. |
+| 2 — Incoming torpedo | Attempt to dodge close enemy fire when no saucer is active. |
+| 3 — Invader formation | Select a living alien column, track its movement and vary firing. |
+
+The bullet reaches row zero on its 14th update including the firing frame. Since the UFO moves every second frame and the bullet is updated first, the AI leads by six or seven character columns, depending on direction and movement phase. Shields and other invaders can still block a shot, and only one player bullet may be active at a time.
+
+### Randomised demonstrations
+
+A separate 16-bit Galois LFSR (B400h) provides 65,535 distinct non-zero seed states. Each successive demo advances and mixes its session seed before choosing the player's opening position, formation column, direction and enemy firing delay. Enemy and UFO random decisions use this same demo generator. Human gameplay retains its original randomness. Visible starting arrangements may coincide, and reloading the program resets the seed sequence; this is deterministic pseudo-randomness rather than hardware entropy.
+
+**Validation:** the compiled UFO decision routine passed 12,996 isolated instruction-emulation cases. The seed-state cycle and CMD load records have also been checked. Full emulator gameplay and physical hardware testing remain pending.
+
+[Download INVGAIA.CMD](INVGAIA.CMD) · [AI and audio technical documentation](GAIA.md#ai-attract-mode)
 
 ## RS-232 to MIDI interface
 
@@ -131,7 +156,7 @@ This project is a fork of [TechPrototyper/trs80-space-invaders](https://github.c
 
 The original Z80 game engine, formation movement, graphics, sprite generation, collision handling, shields, scoring, wave progression, cassette audio and byte-exact video RAM verification are inherited achievements. The original in-game credits and Git history are preserved.
 
-This Model III fork is maintained by [Roy Edmund Antaw (royedmund)](https://github.com/royedmund). Its contributions include the EMT-10 march and original title soundtrack, SC-55 all-MIDI audio, RS-232/Nano integration and Model III-specific support.
+This Model III fork is maintained by [Roy Edmund Antaw (royedmund)](https://github.com/royedmund). Its contributions include the EMT-10 march and original title soundtrack, SC-55 and GAIA all-MIDI audio, the GAIA UFO Hunter AI attract mode, RS-232/Nano integration and Model III-specific support.
 
 Four-note march design reference: [Ron Jeffries — Space Invaders 37: Sounds](https://ronjeffries.com/articles/020-invaders-30ff/i-37/). This fork uses newly selected pitches and existing formation movement events.
 
