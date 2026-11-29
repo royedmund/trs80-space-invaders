@@ -68,11 +68,11 @@ See [SC55.md](SC55.md) for channel assignments, sound design and testing instruc
 
 ## Roland GAIA SH-01 — HARDCORE GM2
 
-Press D for autonomous AI demo play, or wait 300 title frames for automatic attract mode. Each demo uses a distinct session PRNG seed, varied opening positions, independent alien randomness and AI player targeting/dodging. SPACE or BREAK returns to the title; demo scores never change the high score. The seed sequence restarts on cold reload.
+Press D for autonomous AI demo play, or wait 300 title frames for automatic attract mode. Each demo uses a distinct session PRNG seed, varied opening positions, independent alien randomness and AI player targeting/dodging. Flying saucers have absolute priority: the AI predicts the intercept 6–7 columns ahead, rather than shooting at the current UFO location. SPACE or BREAK returns to the title; demo scores never change the high score. The seed sequence restarts on cold reload.
 
 A dedicated GM2 edition uses the GAIA's PCM sound engine (native synth channel 1 reserved), an original industrial-metal riff with distortion guitar, synth bass, saw lead, pads, choir, and Power kit percussion. Music accelerates as the formation shrinks, with layered lasers, enemy fire, UFO signals, explosions and a game-over sting. A bounded Z80 MIDI queue services the existing 9600-baud RS-232 RAW bridge without blocking on each gameplay note. No parallel port or firmware changes required.
 
-See [GAIA.md](GAIA.md) for channel assignments, hardware setup, build instructions and test status. [INVGAIA.CMD](INVGAIA.CMD) (5,783 bytes) has been assembled and its CMD records checked; emulator and physical hardware tests are pending.
+See [GAIA.md](GAIA.md) for channel assignments, hardware setup, build instructions and test status. [INVGAIA.CMD](INVGAIA.CMD) (5,852 bytes) has been assembled and its CMD records checked; emulator and physical hardware tests are pending.
 
 ## RS-232 to MIDI interface
 
