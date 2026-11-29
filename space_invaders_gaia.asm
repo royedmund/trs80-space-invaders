@@ -701,6 +701,10 @@ _demo_seed_ok:
         LD      (DEMO_SEED), HL
         ; A nonzero 16-bit LFSR starts from the next session seed.
         LD      (DEMO_RNG), HL
+        LD      B, 16                  ; diffuse adjacent seeds before use
+_demo_mix:
+        CALL    DemoRandom
+        DJNZ    _demo_mix
         LD      HL, 2400               ; maximum gameplay frames
         LD      (DEMO_TIME), HL
         JP      RESTART
@@ -769,14 +773,14 @@ DemoInput:
         JR      NC, _demo_target
         LD      A, (PLAYER_X)
         CP      SIDEBAR_W + 1
-        JR      C, _demo_right
+        JP      C, _demo_right
         CP      PLAYER_XMAX
-        JR      NC, _demo_left
+        JP      NC, _demo_left
         LD      A, (TORP_X)
         SUB     C
         CP      2
-        JR      C, _demo_right
-        JR      _demo_left
+        JP      C, _demo_right
+        JP      _demo_left
 _demo_target:
         LD      A, (DEMO_TARGET_T)
         OR      A
