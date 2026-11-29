@@ -63,9 +63,9 @@ the reference screenshots, which is what makes byte-exactness attainable.
 ## Audio regression checklist
 
 - Build each source with zmac; run the CMD in trs80gp in Model III mode without `-turbo` for timing tests.
-- Cassette-only: start with SPACE in the march edition; verify shooting, UFO, explosion and death effects.
-- EMT-10 title edition: confirm automatic title music, M toggle, M+SPACE, SPACE handover, four-note march, wave transitions, game over and BREAK return to title; confirm no lingering notes on exit.
+- Cassette-only: start with SPACE in the original cassette edition; verify shooting, UFO, explosion and death effects.
+- GAIA: verify automatic title music, predictive saucer targeting, demo exits, all-MIDI effects, wave transitions, game over and BREAK cleanup; confirm no lingering notes on exit.
 - SC-55: check all MIDI effects, simultaneous march and effects, cleanup on BREAK/game over, and absence of cassette audio.
-- With the module connected, test the raw 9600-baud bridge; if UART transmit-ready fails, confirm bounded waits and appropriate audio fallback. A disconnected cable cannot be detected reliably by this one-way interface.
+- With the module connected, test the raw 9600-baud bridge; if UART transmit-ready fails, confirm bounded waits and continued gameplay without a connected receiver. A disconnected cable cannot be detected reliably by this one-way interface.
 
 For firmware and electrical details, see [hardware/README.md](hardware/README.md).

@@ -9,7 +9,7 @@ set at game over. This script:
   3. runs trs80gp with the printer captured to a file,
   4. harvests the highest HSnnnn from the capture back into hiscore.dat.
 
-Usage: python tools/play.py [--edition march|title|sc55] [extra trs80gp args]
+Usage: python tools/play.py [--edition cassette|sc55|gaia] [extra trs80gp args]
 """
 import argparse
 import os
@@ -20,8 +20,8 @@ import subprocess
 import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-EDITIONS = {'march': 'space_invaders', 'title': 'space_invaders_emt_title',
-            'sc55': 'space_invaders_sc55'}
+EDITIONS = {'cassette': 'space_invaders', 'sc55': 'space_invaders_sc55',
+            'gaia': 'space_invaders_gaia'}
 HISCORE = ROOT / 'hiscore.dat'
 
 
@@ -91,7 +91,7 @@ def patch_cmd(data: bytes, addr: int, values: bytes) -> bytes:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument('--edition', choices=EDITIONS, default='march')
+    parser.add_argument('--edition', choices=EDITIONS, default='gaia')
     args, extra = parser.parse_known_args()
     stem = EDITIONS[args.edition]
     cmd = ROOT / 'zout' / (stem + '.cmd')
