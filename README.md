@@ -12,7 +12,7 @@ A faithful Z80 assembly recreation of Space Invaders for the **TRS-80 Model III*
 | Yamaha EMT-10 march | MIDI four-note march; cassette effects; cassette-only option | [space_invaders.asm](space_invaders.asm) | [INVEMT.CMD](INVEMT.CMD) — experimental assembled build |
 | **Yamaha EMT-10 title edition** | Automatic *Echoes from the Void* title music, MIDI march and cassette effects | [space_invaders_emt_title.asm](space_invaders_emt_title.asm) | Build from current source |
 | Roland SC-55 | All music and effects over MIDI; no cassette audio | [space_invaders_sc55.asm](space_invaders_sc55.asm) | Experimental source; build from source |
-| **Roland GAIA SH-01 HARDCORE GM2** | Industrial riff, adaptive music, layered sci-fi effects; all MIDI | [space_invaders_gaia.asm](space_invaders_gaia.asm) | Experimental source; build from source |
+| **Roland GAIA SH-01 HARDCORE GM2** | Industrial riff, adaptive music, layered sci-fi effects; all MIDI | [space_invaders_gaia.asm](space_invaders_gaia.asm) | [INVGAIA.CMD](INVGAIA.CMD) — experimental assembled build |
 
 The original cassette CMD and earlier EMT-10 march CMD are retained as separate releases. The title edition was previously assembled, but the latest source contains additional cleanup fixes and needs a fresh build. The SC-55 edition also needs assembly and hardware testing.
 
@@ -69,7 +69,7 @@ See [SC55.md](SC55.md) for channel assignments, sound design and testing instruc
 
 A dedicated GM2 edition uses the GAIA's PCM sound engine (native synth channel 1 reserved), an original industrial-metal riff with distortion guitar, synth bass, saw lead, pads, choir, and Power kit percussion. Music accelerates as the formation shrinks, with layered lasers, enemy fire, UFO signals, explosions and a game-over sting. A bounded Z80 MIDI queue services the existing 9600-baud RS-232 RAW bridge without blocking on each gameplay note. No parallel port or firmware changes required.
 
-See [GAIA.md](GAIA.md) for channel assignments, hardware setup, build instructions and test status. The source is experimental and has not yet been assembled or hardware-tested.
+See [GAIA.md](GAIA.md) for channel assignments, hardware setup, build instructions and test status. [INVGAIA.CMD](INVGAIA.CMD) (5,373 bytes) has been assembled and its CMD records checked; emulator and physical hardware tests are pending.
 
 ## RS-232 to MIDI interface
 
@@ -88,7 +88,7 @@ TRS-80 Model III RS-232 (9600 baud)
 
 Use the Nano firmware in **RAW mode**; power-cycle the Nano if it was previously used for timed MIDI playback or has faulted. EMT-10 users should connect the cassette and MIDI module audio outputs to separate amplifiers or a suitable audio mixer. SC-55 users only need the module audio output.
 
-The [central Model III MIDI project](https://github.com/royedmund/TRS-80-Model-III-Simple-Midi-Out) remains the primary location for firmware and interface development.
+The [central Model III MIDI project](https://github.com/royedmund/TRS-80-Model-III-Simple-Midi-Out) remains the primary location for firmware and interface development. For the GAIA game, use the existing fast v0.3 RAW bridge or the newer [GMMIDI low-latency Nano firmware](https://github.com/royedmund/TRS-80-Model-III-Simple-Midi-Out/tree/main/player/gmmidi/firmware/GMMIDI_NANO) with HOST_BAUD=9600 and RAW mode. Its NeoSWSerial receive ring is experimental; no framed clock or 80/160 ms timed buffering is used by the game. The 19200-baud profile is not compatible with INVGAIA.CMD, which retains the 9600-baud UART setting. Power-cycle after timed playback or a fault before starting the game.
 
 ## Build from source
 
