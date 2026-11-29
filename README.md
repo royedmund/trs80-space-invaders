@@ -12,6 +12,7 @@ A faithful Z80 assembly recreation of Space Invaders for the **TRS-80 Model III*
 | Yamaha EMT-10 march | MIDI four-note march; cassette effects; cassette-only option | [space_invaders.asm](space_invaders.asm) | [INVEMT.CMD](INVEMT.CMD) — experimental assembled build |
 | **Yamaha EMT-10 title edition** | Automatic *Echoes from the Void* title music, MIDI march and cassette effects | [space_invaders_emt_title.asm](space_invaders_emt_title.asm) | Build from current source |
 | Roland SC-55 | All music and effects over MIDI; no cassette audio | [space_invaders_sc55.asm](space_invaders_sc55.asm) | Experimental source; build from source |
+| **Roland GAIA SH-01 HARDCORE GM2** | Industrial riff, adaptive music, layered sci-fi effects; all MIDI | [space_invaders_gaia.asm](space_invaders_gaia.asm) | Experimental source; build from source |
 
 The original cassette CMD and earlier EMT-10 march CMD are retained as separate releases. The title edition was previously assembled, but the latest source contains additional cleanup fixes and needs a fresh build. The SC-55 edition also needs assembly and hardware testing.
 
@@ -64,6 +65,12 @@ The experimental SC-55 edition routes all music and sound effects to the Sound C
 
 See [SC55.md](SC55.md) for channel assignments, sound design and testing instructions.
 
+## Roland GAIA SH-01 — HARDCORE GM2
+
+A dedicated GM2 edition uses the GAIA's PCM sound engine (native synth channel 1 reserved), an original industrial-metal riff with distortion guitar, synth bass, saw lead, pads, choir, and Power kit percussion. Music accelerates as the formation shrinks, with layered lasers, enemy fire, UFO signals, explosions and a game-over sting. A bounded Z80 MIDI queue services the existing 9600-baud RS-232 RAW bridge without blocking on each gameplay note. No parallel port or firmware changes required.
+
+See [GAIA.md](GAIA.md) for channel assignments, hardware setup, build instructions and test status. The source is experimental and has not yet been assembled or hardware-tested.
+
 ## RS-232 to MIDI interface
 
 ```text
@@ -71,7 +78,7 @@ TRS-80 Model III RS-232 (9600 baud)
   -> MAX3232
   -> Arduino Nano (D10 RX / D1 TX)
   -> MIDI OUT (31250 baud)
-  -> Yamaha EMT-10 or Roland SC-55 MIDI IN
+  -> Yamaha EMT-10, Roland SC-55 or GAIA SH-01 MIDI IN
 ```
 
 - [Hardware setup, wiring and parts list](hardware/README.md)
@@ -99,6 +106,10 @@ trs80gp -m3 zout/space_invaders_emt_title.cmd
 # Roland SC-55
 zmac space_invaders_sc55.asm
 trs80gp -m3 zout/space_invaders_sc55.cmd
+
+# Roland GAIA SH-01 GM2 HARDCORE
+zmac space_invaders_gaia.asm
+trs80gp -m3 zout/space_invaders_gaia.cmd
 ```
 
 The sources use `ORG 5500H`. For emulator high-score persistence, run the launcher after assembling the relevant edition:
