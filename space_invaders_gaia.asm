@@ -77,6 +77,15 @@ Splash:
         LD      DE, SCREEN + 1 * 64 + 25
         LD      BC, 14
         LDIR
+        ; Permanent credit on every title screen, independent of ticker.
+        LD      HL, TXT_CREDIT
+        LD      DE, SCREEN + 2 * 64 + 11
+        LD      BC, 42
+        LDIR
+        LD      HL, TXT_CREDIT2
+        LD      DE, SCREEN + 4 * 64 + 20
+        LD      BC, 23
+        LDIR
         LD      HL, TXT_MISSION
         LD      DE, SCREEN + 3 * 64 + 16
         LD      BC, 32
@@ -134,7 +143,7 @@ _sp_hs:
         LDIR
         LD      HL, TXT_START
         LD      DE, SCREEN + 15 * 64 + 21
-        LD      BC, 21
+        LD      BC, 20
         LDIR
         ; The credits ticker is deliberately NOT reset here: MARQ_S and
         ; MARQ_DONE start at zero from the load image, so the ticker runs
@@ -381,15 +390,23 @@ DrawHUD:
         LD      DE, SCREEN
         LD      BC, 5
         LDIR
+        LD      A, (DEMO_MODE)
+        OR      A
+        JR      NZ, _hud_demo
         LD      HL, TXT_P1
         LD      DE, SCREEN + 3 * 64
         LD      BC, 2
         LDIR
-        LD      A, (DEMO_MODE)
-        OR      A
-        JR      Z, _hud_score
+        JR      _hud_score
+_hud_demo:
+        ; Five-column sidebar cannot fit nine characters horizontally.
+        ; Two clearly separated words, entirely outside the playfield.
         LD      HL, TXT_DEMO
         LD      DE, SCREEN + 3 * 64
+        LD      BC, 4
+        LDIR
+        LD      HL, TXT_MODE
+        LD      DE, SCREEN + 4 * 64
         LD      BC, 4
         LDIR
 _hud_score:
@@ -413,6 +430,12 @@ TXT_START:
         DB      'SPACE: PLAY   D: DEMO'
 TXT_DEMO:
         DB      'DEMO'
+TXT_MODE:
+        DB      'MODE'
+TXT_CREDIT:
+        DB      'ORIGINAL GAME: TIM WALTER (TECHPROTOTYPER)'
+TXT_CREDIT2:
+        DB      'WITH CLAUDE - 2024-2026'
 TXT_MISSION:
         DB      'DEFEND EARTH - STOP THE INVASION'
 TXT_MYST:
