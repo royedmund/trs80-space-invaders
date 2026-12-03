@@ -25,7 +25,7 @@
 SCREEN          EQU     3C00H
 KBD_CTL         EQU     3840H   ; bit5=LEFT bit6=RIGHT bit7=SPACE (1=pressed)
 ; All audio via Model III RS-232. No cassette port audio.
-; UART setup matches MIDISD/SC55PLAY fast v0.3 bridge.
+; UART setup: shared Pico 2 v0.4 live MIDI transport.
 MIDI_RESET      EQU     0E8H
 MIDI_BAUD       EQU     0E9H
 MIDI_STATUS     EQU     0EAH
@@ -1927,10 +1927,13 @@ MidiInit:
         XOR     A
         LD      (MIDI_OK), A
         OUT     (MIDI_RESET), A
-        LD      A, 0EEH
+        LD      A, 0FFH
         OUT     (MIDI_BAUD), A
         LD      A, 06FH
         OUT     (MIDI_STATUS), A
+        LD      A, 58H                 ; open shared live MIDI session
+        CALL    MidiSend
+        RET     C
         LD      A, 1
         LD      (MIDI_ACTIVE), A
         LD      HL, SC_RESET
@@ -2096,6 +2099,9 @@ _sc_stop_loop:
         LD      B, SC_PANIC_END - SC_PANIC
         CALL    SC_SendTable
         RET     C                       ; keep active flag so splash/DOS can retry
+        LD      A, 0F4H              ; close live session
+        CALL    MidiSend
+        RET     C
         XOR     A
         LD      (MIDI_OK), A
         LD      (MIDI_ACTIVE), A

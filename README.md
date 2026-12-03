@@ -10,9 +10,9 @@ A faithful Z80 assembly recreation of Space Invaders for the **TRS-80 Model III*
 | --- | --- | --- | --- |
 | Cassette (original release) | Original cassette sounds | [space_invaders.asm](space_invaders.asm) ([upstream](https://github.com/TechPrototyper/trs80-space-invaders)) | [space_invaders.cmd](space_invaders.cmd) — existing release |
 | Roland SC-55 | All music and effects over MIDI; no cassette audio | [space_invaders_sc55.asm](space_invaders_sc55.asm) | Experimental source; build from source |
-| **Roland GAIA SH-01 HARDCORE GM2** | Industrial riff, adaptive music, layered sci-fi effects; all MIDI | [space_invaders_gaia.asm](space_invaders_gaia.asm) | [INVGAIA.CMD](INVGAIA.CMD) — experimental assembled build |
+| **Roland GAIA SH-01 HARDCORE GM2** | Industrial riff, adaptive music, layered sci-fi effects; all MIDI | [space_invaders_gaia.asm](space_invaders_gaia.asm) | Experimental source; build from source |
 
-The original cassette-only executable and upstream source are retained. The GAIA executable is an experimental assembled build; the SC-55 edition still needs assembly and hardware testing.
+The original cassette-only executable and upstream source are retained. Both MIDI editions have migrated to the common Pico 2 interface and require new builds and hardware validation.
 
 ## Play
 
@@ -22,7 +22,7 @@ In [trs80gp](http://48k.ca/trs80gp.html):
 
 ```sh
 trs80gp -m3 space_invaders.cmd
-trs80gp -m3 INVGAIA.CMD
+trs80gp -m3 zout/space_invaders_gaia.cmd
 ```
 
 | Key | Action |
@@ -57,9 +57,9 @@ See [SC55.md](SC55.md) for channel assignments, sound design and testing instruc
 
 ## Roland GAIA SH-01 — HARDCORE GM2
 
-A dedicated GM2 edition uses the GAIA's PCM sound engine (native synth channel 1 reserved), an original industrial-metal riff with distortion guitar, synth bass, saw lead, pads, choir, and Power kit percussion. Music accelerates as the formation shrinks, with layered lasers, enemy fire, UFO signals, explosions and a game-over sting. A bounded Z80 MIDI queue services the existing 9600-baud RS-232 RAW bridge without blocking on each gameplay note. No parallel port or firmware changes required.
+A dedicated GM2 edition uses the GAIA's PCM sound engine (native synth channel 1 reserved), an original industrial-metal riff with distortion guitar, synth bass, saw lead, pads, choir, and Power kit percussion. Music accelerates as the formation shrinks, with layered lasers, enemy fire, UFO signals, explosions and a game-over sting. A bounded Z80 MIDI queue services the shared 19200-baud Pico 2 live MIDI transport without blocking on each gameplay note.
 
-See [GAIA.md](GAIA.md) for channel assignments, hardware setup, build instructions and test status. [INVGAIA.CMD](INVGAIA.CMD) (5,960 bytes) has been assembled and its CMD records checked; emulator and physical hardware tests are pending.
+See [GAIA.md](GAIA.md) for channel assignments, hardware setup, build instructions and test status. Rebuild the migrated source; emulator and physical hardware tests are pending.
 
 ## AI demo mode — UFO Hunter (GAIA edition)
 
@@ -85,26 +85,11 @@ A separate 16-bit Galois LFSR (B400h) provides 65,535 distinct non-zero seed sta
 
 **Validation:** the compiled UFO decision routine passed 12,996 isolated instruction-emulation cases. The seed-state cycle and CMD load records have also been checked. Full emulator gameplay and physical hardware testing remain pending.
 
-[Download INVGAIA.CMD](INVGAIA.CMD) · [AI and audio technical documentation](GAIA.md#ai-attract-mode)
+[AI and audio technical documentation](GAIA.md#ai-attract-mode)
 
-## RS-232 to MIDI interface
+## Shared Pico 2 MIDI interface
 
-```text
-TRS-80 Model III RS-232 (9600 baud)
-  -> MAX3232
-  -> Arduino Nano (D10 RX / D1 TX)
-  -> MIDI OUT (31250 baud)
-  -> Roland SC-55 or GAIA SH-01 MIDI IN
-```
-
-- [Hardware setup, wiring and parts list](hardware/README.md)
-- [Circuit schematic](hardware/minimal-midi-out.svg)
-- [Arduino Nano fast v0.3 firmware](firmware/serial_to_midi_fast/serial_to_midi_fast.ino)
-- [MIDI interface license](hardware/MIDI-INTERFACE-LICENSE.txt)
-
-Use the Nano firmware in **RAW mode**; power-cycle the Nano if it was previously used for timed MIDI playback or has faulted. Both Roland editions use the connected instrument’s audio output only. The original cassette edition uses the Model III cassette audio output independently.
-
-The [central Model III MIDI project](https://github.com/royedmund/TRS-80-Model-III-Simple-Midi-Out) remains the primary location for firmware and interface development. For the GAIA game, use the existing fast v0.3 RAW bridge or the newer [GMMIDI low-latency Nano firmware](https://github.com/royedmund/TRS-80-Model-III-Simple-Midi-Out/tree/main/player/gmmidi/firmware/GMMIDI_NANO) with HOST_BAUD=9600 and RAW mode. Its NeoSWSerial receive ring is experimental; no framed clock or 80/160 ms timed buffering is used by the game. The 19200-baud profile is not compatible with INVGAIA.CMD, which retains the 9600-baud UART setting. Power-cycle after timed playback or a fault before starting the game.
+Use the [central Pico 2 hardware](https://github.com/royedmund/TRS-80-Model-III-Simple-Midi-Out/tree/main/Pico2/OTG) and [v0.4 live protocol](https://github.com/royedmund/TRS-80-Model-III-Simple-Midi-Out/blob/main/INTERFACE.md), Visual build at 19200 baud, 8N1. The game opens live mode with 58h, sends ordinary channel messages and its GM reset, then closes with F4h after panic. No duplicate firmware or hardware is maintained here. New sources require assembly and hardware testing.
 
 ## Build from source
 
@@ -140,16 +125,9 @@ This project is a fork of [TechPrototyper/trs80-space-invaders](https://github.c
 
 The original Z80 game engine, formation movement, graphics, sprite generation, collision handling, shields, scoring, wave progression, cassette audio and byte-exact video RAM verification are inherited achievements. The original in-game credits and Git history are preserved. In the GAIA edition every title screen also displays permanent credits: `ORIGINAL GAME: TIM WALTER (TECHPROTOTYPER)` and `WITH CLAUDE - 2024-2026`, independent of the original scrolling credits.
 
-This Model III fork is maintained by [Roy Edmund Antaw (royedmund)](https://github.com/royedmund). Its contributions include SC-55 and GAIA all-MIDI audio, the GAIA UFO Hunter AI attract mode, RS-232/Nano integration and Model III-specific support.
+This Model III fork is maintained by [Roy Edmund Antaw (royedmund)](https://github.com/royedmund). Its contributions include SC-55 and GAIA all-MIDI audio, the GAIA UFO Hunter AI attract mode, RS-232/Pico 2 integration and Model III-specific support.
 
 Four-note march design reference: [Ron Jeffries — Space Invaders 37: Sounds](https://ronjeffries.com/articles/020-invaders-30ff/i-37/). This fork uses newly selected pitches and existing formation movement events.
 
-The copied MIDI interface materials carry their own MIT license; it does not extend to the upstream game.
+The central MIDI interface carries its own MIT license; it does not extend to the upstream game.
 
-## Shared MIDI transport — MIDICLOCK v0.2 (experimental)
-
-The central [TRS-80 MIDI transport](https://github.com/royedmund/TRS-80-Model-III-Simple-Midi-Out/tree/main/transport) now defines an output-only, length-prefixed RS-232 protocol with tempo records and Nano-generated 24 PPQN MIDI Clock. See the [protocol specification](https://github.com/royedmund/TRS-80-Model-III-Simple-Midi-Out/blob/main/transport/PROTOCOL.md) and [Nano firmware](https://github.com/royedmund/TRS-80-Model-III-Simple-Midi-Out/blob/main/transport/firmware/MIDICLOCK/MIDICLOCK.ino). Existing D10 RX / D1 MIDI TX wiring remains unchanged. The new firmware supports the existing raw note streams and fast FD/F9 buffered transport as compatibility modes; those modes do **not** generate MIDI Clock. This is software-tested, not physically validated.
-
-The Roland SC-55 and GAIA editions retain immediate RAW MIDI output. Clock framing is deliberately not used: introducing buffered lead would affect synchronisation to gameplay events.
-
-For now, use the existing executable and its documented matching firmware for the known baseline; optionally test raw/legacy compatibility with MIDICLOCK v0.2. Do not send new framed records to old firmware. The shared transport's clock-enabled players are available in the central repository; the games use RAW output only.

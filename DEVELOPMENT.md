@@ -66,6 +66,6 @@ the reference screenshots, which is what makes byte-exactness attainable.
 - Cassette-only: start with SPACE in the original cassette edition; verify shooting, UFO, explosion and death effects.
 - GAIA: verify automatic title music, predictive saucer targeting, demo exits, all-MIDI effects, wave transitions, game over and BREAK cleanup; confirm no lingering notes on exit.
 - SC-55: check all MIDI effects, simultaneous march and effects, cleanup on BREAK/game over, and absence of cassette audio.
-- With the module connected, test the raw 9600-baud bridge; if UART transmit-ready fails, confirm bounded waits and continued gameplay without a connected receiver. A disconnected cable cannot be detected reliably by this one-way interface.
+- With the module connected, test the shared Pico 2 v0.4 live MIDI transport at 19200 baud; if UART transmit-ready fails, confirm bounded waits and continued gameplay without a connected receiver. A disconnected cable cannot be detected reliably by this one-way interface.
 
-For firmware and electrical details, see [hardware/README.md](hardware/README.md).
+For firmware and electrical details, see [central Pico 2 hardware guide](https://github.com/royedmund/TRS-80-Model-III-Simple-Midi-Out/tree/main/Pico2/OTG).
